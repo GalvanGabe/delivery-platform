@@ -1,16 +1,41 @@
 from fastapi import APIRouter, Depends, HTTPException
 from models import User
 from dependencies import get_session
-from main import bcrypt_context
-from schemas import UserSchema
+from main import bcrypt_context, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
+from schemas import UserSchema, LoginSchema
 from sqlalchemy.orm import Session
+from jose import jwt, JWTError
+from datetime import datetime, timedelta, timezone
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
+
+def create_token(user_id, expiration_token=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)):
+    expiration_date = datetime.now(timezone.utc) + expiration_token
+    dic_info = {
+        "sub": user_id,
+        "exp": expiration_date
+    }
+    jwt_encoded = jwt.encode(dic_info, SECRET_KEY, ALGORITHM)
+    return jwt_encoded
+
+def verify_token(token, session: Session = Depends(get_session)):
+    user = session.query(User).filter(User.id==1).first()
+    return user
+
+def authenticate_user(email, password, session: Session = Depends(get_session)):
+    user = session.query(User).filter(User.email==email).first()
+
+    if not user:
+        return False
+    elif not bcrypt_context.verify(password, user.password):
+        return False
+
+    return user
 
 @auth_router.get("/")
 async def home():
     "Teste de rota auth"
-    return {"message": "test auth route"}
+    return {"Mensagem": "TESTE AUTH"}
 
 @auth_router.post("/create_account")
 async def create_account(user_schema: UserSchema, session: Session = Depends(get_session)):
@@ -24,3 +49,27 @@ async def create_account(user_schema: UserSchema, session: Session = Depends(get
         session.add(new_user)
         session.commit()
         return {"Mensagem": f"Usuário cadastrado com sucesso {user_schema.email}"}
+
+@auth_router.post("/login")
+async def login(login_schema: LoginSchema, session: Session = Depends(get_session)):
+    user = authenticate_user(login_schema.email, login_schema.password, session)
+
+    if not user:
+        raise HTTPException(status_code=400, detail="Usuário/Senha inválido.")
+    else:
+        access_token = create_token(user.id)
+        refresh_token = create_token(user.id, expiration_token=timedelta(days=7))
+        return {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "Bearer"
+        }
+
+@auth_router.get("/refresh")
+async def use_refresh_token(token):
+    user = verify_token(token)
+    access_token = create_token(user.id)
+    return {
+        "access_token": access_token,
+        "token_type": "Bearer"
+    }
