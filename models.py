@@ -1,5 +1,5 @@
 from sqlalchemy import create_engine, Column, String, Integer, Boolean, Float, ForeignKey
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy_utils.types import ChoiceType
 
 db = create_engine("sqlite:///database.db")
@@ -18,6 +18,7 @@ class User(Base):
     password = Column("password", String)
     active = Column("active", Boolean)
     admin = Column("admin", Boolean, default=False)
+    orders = relationship("Order", cascade="all, delete")
 
     def __init__(self, name, email, password, active=True, admin=False):
         self.name = name
@@ -39,12 +40,15 @@ class Order(Base):
     status = Column("status", ChoiceType(choices=ORDER_STATUSES))
     user = Column("user", ForeignKey("users.id"))
     amount = Column("amount", Float)
-    # itens = ...
+    itens = relationship("Item", cascade="all, delete")
 
     def __init__(self, user, status="PENDENTE", amount=0):
         self.user = user
         self.amount = amount
         self.status = status
+
+    def calculate__price(self):
+        self.amount = sum(item.price * item.quantity for item in self.itens)
 
 class Item(Base):
     __tablename__ = "items"
