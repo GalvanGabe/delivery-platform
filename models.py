@@ -40,15 +40,15 @@ class Order(Base):
     status = Column("status", ChoiceType(choices=ORDER_STATUSES))
     user = Column("user", ForeignKey("users.id"))
     amount = Column("amount", Float)
-    itens = relationship("Item", cascade="all, delete")
+    items = relationship("Item", cascade="all, delete")
 
     def __init__(self, user, status="PENDENTE", amount=0):
         self.user = user
         self.amount = amount
         self.status = status
 
-    def calculate__price(self):
-        self.amount = sum(item.price * item.quantity for item in self.itens)
+    def calculate_price(self):
+        self.amount = sum(item.price * item.quantity for item in self.items)
 
 class Item(Base):
     __tablename__ = "items"

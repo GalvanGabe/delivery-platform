@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 
 class UserSchema(BaseModel):
     name: str
@@ -28,6 +28,15 @@ class ItemSchema(BaseModel):
     quantity = int
     product = str
     price = float
+
+    class Config:
+        from_attributes = True
+
+class OrderResponseSchema(BaseModel):
+    id: int
+    status: str
+    amount: float
+    items: List[ItemSchema]
 
     class Config:
         from_attributes = True
