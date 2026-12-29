@@ -70,11 +70,13 @@ async def add_item(order_id: int, item_schema: ItemSchema, session: Session = De
 @order_router.post("/order/remove/{item_id}")
 async def remove_item(item_id: int, session: Session = Depends(get_session), user: User = Depends(verify_token)):
     order_item = session.query(Item).filter(Item.id==item_id).first()
-    order = session.query(Order).filter(Order.id==order_item.order).first()
 
     if not order_item:
         raise HTTPException(status_code=400, detail="Item inexistente.")
-    elif not user.admin and user.id != order.user:
+    
+    order = session.query(Order).filter(Order.id==order_item.order).first()
+    
+    if not user.admin and user.id != order.user:
         raise HTTPException(status_code=401, detail="Acesso/ação não autorizado.")
 
     session.delete(order_item)

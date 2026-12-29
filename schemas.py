@@ -25,9 +25,9 @@ class LoginSchema(BaseModel):
         from_attributes = True
 
 class ItemSchema(BaseModel):
-    quantity = int
-    product = str
-    price = float
+    quantity: int
+    product: str
+    price: float
 
     class Config:
         from_attributes = True
